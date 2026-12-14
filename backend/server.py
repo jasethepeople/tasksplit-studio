@@ -295,7 +295,18 @@ class TaskSplitHandler(BaseHTTPRequestHandler):
                 raise HTTPProblem(403, "Cross-origin requests are not allowed")
         fetch_site = self.headers.get("Sec-Fetch-Site", "")
         if fetch_site and fetch_site not in {"same-origin", "none"}:
-            raise HTTPProblem(403, "Cross-site requests are not allowed")
+            # A top-level page navigation is how a user legitimately arrives
+            # from another app (a chat link, a bookmark manager, a search
+            # result): the browser marks it Sec-Fetch-Site: cross-site with
+            # Sec-Fetch-Mode: navigate. Blocking it locks the owner out of
+            # the home page while stopping nothing — navigation is a GET,
+            # it carries no request body and changes no state. Cross-site
+            # checks stay fully in force for API calls and every
+            # non-navigation request.
+            fetch_mode = self.headers.get("Sec-Fetch-Mode", "")
+            is_navigation = fetch_mode == "navigate" and self.command in {"GET", "HEAD"}
+            if not is_navigation:
+                raise HTTPProblem(403, "Cross-site requests are not allowed")
 
     def _read_body(self, limit: int = MAX_REQUEST_BYTES) -> bytes:
         if self.headers.get("Transfer-Encoding"):

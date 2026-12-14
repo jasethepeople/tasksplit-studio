@@ -258,6 +258,16 @@ class TaskSplitIntegrationTests(unittest.TestCase):
         self.assertEqual(status, 403)
         status, body, _ = self.request("/api/health", headers={"Origin": "https://evil.example"}, expect_error=True)
         self.assertEqual(status, 403)
+        # Cross-site API fetch (not a navigation) stays blocked.
+        status, body, _ = self.request("/api/health", headers={"Sec-Fetch-Site": "cross-site", "Sec-Fetch-Mode": "cors"}, expect_error=True)
+        self.assertEqual(status, 403)
+
+    def test_cross_site_top_level_navigation_is_allowed(self):
+        # Clicking the site's link from another app (chat, email) sends
+        # Sec-Fetch-Site: cross-site / Sec-Fetch-Mode: navigate on the page
+        # load. That must reach the page, not a 403 JSON error.
+        status, body, _ = self.request("/", headers={"Sec-Fetch-Site": "cross-site", "Sec-Fetch-Mode": "navigate", "Sec-Fetch-Dest": "document"})
+        self.assertEqual(status, 200)
 
 
 if __name__ == "__main__":
