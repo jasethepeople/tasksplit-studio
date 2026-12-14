@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark light">
+  <meta name="theme-color" content="#11151a">
+  <meta name="description" content="A local-first engineering studio for turning project briefs into reviewable requirements, component specifications, build tasks, and verification evidence.">
+  <title>TaskSplit Studio</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/app.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" aria-label="Main navigation">
+      <a class="brand" href="/" data-action="home" aria-label="TaskSplit Studio home">
+        <span class="brand-mark" aria-hidden="true"><span></span><span></span><span></span></span>
+        <span class="brand-copy"><strong>TaskSplit</strong><small>STUDIO</small></span>
+      </a>
+      <div class="sidebar-section-label">WORKSPACE</div>
+      <nav class="primary-nav">
+        <button class="nav-item" data-action="home"><span class="nav-icon">⌂</span><span>Overview</span></button>
+        <button class="nav-item" data-action="projects"><span class="nav-icon">▤</span><span>Projects</span><span class="nav-count" id="nav-project-count">0</span></button>
+      </nav>
+      <div class="sidebar-section-row"><span class="sidebar-section-label">RECENT</span><button class="icon-button tiny" data-action="new-project" title="New project" aria-label="New project">＋</button></div>
+      <div class="recent-projects" id="recent-projects"></div>
+      <div class="sidebar-spacer"></div>
+      <div class="sidebar-footer">
+        <div class="local-status"><span class="status-dot"></span><span><strong>Local workspace</strong><small>Sources stay on this device</small></span></div>
+        <button class="nav-item" data-action="providers"><span class="nav-icon">✳</span><span>AI providers</span></button>
+        <button class="nav-item" data-action="settings"><span class="nav-icon">⚙</span><span>Settings & backups</span></button>
+        <div class="sidebar-version">TASKSPLIT STUDIO <span id="app-version">0.1.0</span></div>
+      </div>
+    </aside>
+    <div class="workspace">
+      <header class="topbar">
+        <div class="breadcrumbs" id="breadcrumbs"><span class="crumb-muted">WORKSPACE</span><span class="crumb-separator">/</span><strong>Overview</strong></div>
+        <div class="topbar-actions">
+          <label class="search-box" for="global-search"><span aria-hidden="true">⌕</span><input id="global-search" type="search" placeholder="Search projects, requirements…" autocomplete="off"><kbd>⌘ K</kbd></label>
+          <button class="button button-primary button-small" data-action="new-project"><span>＋</span> New project</button>
+          <button class="avatar-button" data-action="providers" title="Provider settings" aria-label="Provider settings">TS</button>
+        </div>
+      </header>
+      <div id="search-results" class="search-results hidden" role="listbox" aria-label="Search results"></div>
+      <main id="main-content" tabindex="-1" aria-live="polite"><div class="loading"><span class="spinner"></span> Opening your workspace…</div></main>
+    </div>
+  </div>
+  <input id="file-input" type="file" hidden>
+  <dialog id="modal" class="modal">
+    <form method="dialog" class="modal-dismiss"><button class="sr-only" aria-label="Close dialog">Close</button></form>
+    <div class="modal-panel">
+      <header class="modal-header"><div><p class="eyebrow" id="modal-eyebrow">TASKSPLIT STUDIO</p><h2 id="modal-title">Dialog</h2><p id="modal-subtitle" class="muted"></p></div><button class="icon-button" data-action="close-modal" aria-label="Close">×</button></header>
+      <div id="modal-content" class="modal-content"></div>
+      <div id="modal-footer" class="modal-footer"></div>
+    </div>
+  </dialog>
+  <div id="toast-region" class="toast-region" aria-live="polite" aria-atomic="true"></div>
+</body>
+</html>
