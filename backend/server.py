@@ -19,6 +19,7 @@ from .audit import append_event, verify_chain
 from .config import FRONTEND_DIR, MAX_REQUEST_BYTES, MAX_UPLOAD_BYTES, data_dir, host, port
 from .security import delete_secret, ensure_within, load_secret, redact, safe_filename, sha256, write_secret
 from .services import analysis_ai, backups, dependencies, exports, ingestion, projects, providers, specifications, tasks, validation
+from .services.catalogs import catalog_options, find_catalog
 from .jobs import cancel_job, create_job_record, recover_interrupted_jobs, submit_job
 
 APP_VERSION = "0.1.0"
@@ -381,6 +382,10 @@ class TaskSplitHandler(BaseHTTPRequestHandler):
         self._send(200, payload, content_type + ("; charset=utf-8" if content_type.startswith("text/") or "javascript" in content_type else ""))
 
     def _api(self, method: str, route: str, query: dict[str, list[str]]) -> None:
+        if method == "GET" and route == "/api/catalogs":
+            catalogs, warnings = catalog_options()
+            self._send_json(200, {"catalogs": catalogs, "warnings": warnings})
+            return
         if method == "GET" and route == "/api/health":
             self._send_json(200, {"ok": True, "app": "TaskSplit Studio", "version": APP_VERSION, "storage": "local", "remote_transmission": "explicit preview and approval"})
             return
@@ -546,6 +551,16 @@ class TaskSplitHandler(BaseHTTPRequestHandler):
                 raise ValueError("Analysis kind must be deterministic or provider")
             params: dict[str, Any] = {}
             job_kind = "deterministic_analysis"
+            if kind == "deterministic":
+                requested_catalog = body.get("catalog")
+                if requested_catalog not in (None, ""):
+                    if not isinstance(requested_catalog, str):
+                        raise ValueError("Catalog must be a string id or null")
+                    selected_catalog, _catalog_warnings = find_catalog(requested_catalog)
+                    if selected_catalog is None:
+                        raise ValueError(f"Unknown or invalid catalog {requested_catalog!r}; choose an id from GET /api/catalogs")
+                    params["catalog"] = selected_catalog["id"]
+                    params["catalog_name"] = selected_catalog["name"]
             if kind == "provider":
                 if body.get("confirm_transmission") is not True:
                     raise ValueError("Explicitly approve the exact remote transmission preview before starting analysis")
@@ -559,7 +574,7 @@ class TaskSplitHandler(BaseHTTPRequestHandler):
                     _require_project(connection, project_id)
                     job = create_job_record(connection, project_id, job_kind, params)
                     connection.execute("UPDATE projects SET analysis_state='queued',updated_at=? WHERE id=?", (db.now(), project_id))
-                    append_event(connection, project_id, "analysis.started", "job", job["id"], {"kind": kind, "provider_id": params.get("provider_id", ""), "source_ids": params.get("source_ids", [])})
+                    append_event(connection, project_id, "analysis.started", "job", job["id"], {"kind": kind, "provider_id": params.get("provider_id", ""), "source_ids": params.get("source_ids", []), "catalog": params.get("catalog"), "catalog_name": params.get("catalog_name", "Generic built-in" if kind == "deterministic" else "")})
                 submit_job(job["id"])
             finally:
                 connection.close()

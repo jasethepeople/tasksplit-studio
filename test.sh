@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Run the TaskSplit Studio automated test suite (standard library only).
-set -euo pipefail
+set -uo pipefail
 cd "$(dirname "$0")"
-exec python3 -m unittest tests.test_backend -v "$@"
+
+python3 -m unittest tests.test_backend tests.test_catalogs -v

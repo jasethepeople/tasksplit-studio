@@ -1,0 +1,63 @@
+{
+  "id": "call4me",
+  "name": "Call4Me — call-fighting app",
+  "description": "Call orchestration, support-number shortcuts, and measured human-connect workflows.",
+  "components": [
+    {
+      "key": "call-fighter",
+      "name": "Call fighter and call state machine",
+      "category": "Telephony",
+      "purpose": "Navigate business phone trees, manage dialing and hold states, and apply escalation playbooks.",
+      "patterns": "\\b(call fighter|fighter|dtmf|phone tree|menu navigation|hold vigil|hold music|escalation playbook|dialing state|call state machine|call orchestration)\\b"
+    },
+    {
+      "key": "shortcut-book",
+      "name": "Shortcut book (support-number directory)",
+      "category": "Directory",
+      "purpose": "Maintain verified business support numbers, menu paths, and measured time-to-human outcomes.",
+      "patterns": "\\b(shortcut book|support[- ]number directory|company directory|verified numbers?|menu paths?|time[- ]to[- ]human|measured outcomes?|escalation phrases?)\\b"
+    },
+    {
+      "key": "redaction-layer",
+      "name": "PIN and password redaction layer",
+      "category": "Security and privacy",
+      "purpose": "Remove PINs, passwords, account numbers, and payment details from live transcripts and logs.",
+      "patterns": "\\b(redaction|redact(?:ion|ed|ing)?|pin(?:s)?|passwords?|account numbers?|transcripts? and logs|filter keeping|sensitive call data)\\b"
+    },
+    {
+      "key": "human-connect-detection",
+      "name": "Human-connect detection",
+      "category": "Call intelligence",
+      "purpose": "Distinguish hold audio, human speech, and automated agent speech before bridging a caller.",
+      "patterns": "\\b(human[- ]connect detection|human[- ]voice|agent[- ]voice|hold[- ]music detection|named human|confirmed human connect|human reached|voice detection)\\b"
+    },
+    {
+      "key": "billing-gate",
+      "name": "Charge-on-connect billing gate",
+      "category": "Billing",
+      "purpose": "Authorize at call start and capture charges only after confirmed human connection, voiding failed attempts.",
+      "patterns": "\\b(charge[- ]on[- ]connect|billing gate|authorize at start|capture only on|confirmed human connect|void on failure|subscription metering|fair[- ]use minute pool|metered minutes)\\b"
+    },
+    {
+      "key": "transcript-lifecycle",
+      "name": "Transcript lifecycle (capture and deletion)",
+      "category": "Privacy",
+      "purpose": "Limit transcript use to the live call and delete call text when the call ends, without recording audio.",
+      "patterns": "\\b(transcript lifecycle|live[- ]call transcripts?|transcripts? (?:exist only|deleted|deletion)|deletion at call end|call end|no[- ]recording rule|never record|recording, ever)\\b"
+    },
+    {
+      "key": "disclosure-player",
+      "name": "Disclosure script player",
+      "category": "Compliance",
+      "purpose": "Play the required automated-assistant disclosure as the first sentence to every human or agent.",
+      "patterns": "\\b(disclosure(?: script)?|first[- ]sentence disclosure|automated assistant calling|callback number|always[- ]on disclosure|disclosure player)\\b"
+    },
+    {
+      "key": "phone-tree-simulator",
+      "name": "Simulated phone-tree harness",
+      "category": "Testing",
+      "purpose": "Exercise call navigation against scripted staging phone trees without placing real calls.",
+      "patterns": "\\b(simulated phone[- ]tree|phone[- ]tree simulator|simulation harness|staging pbx|scripted trees?|infinite[- ]hold tree|auth[- ]wall tree|dtmf tree|simulated harness|zero real calls)\\b"
+    }
+  ]
+}

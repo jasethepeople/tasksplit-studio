@@ -73,10 +73,11 @@ def classify_requirement(text: str) -> tuple[str, str]:
     return "context", "low"
 
 
-def _related_component_keys(text: str, candidates: list[dict]) -> list[str]:
+def _related_component_keys(text: str, candidates: list[dict], definitions: dict[str, dict] | None = None) -> list[str]:
+    lookup = definitions or COMPONENTS_BY_KEY
     keys = []
     for item in candidates:
-        definition = COMPONENTS_BY_KEY.get(item.get("component_key", ""))
+        definition = lookup.get(item.get("component_key", ""))
         if definition and re.search(definition["patterns"], text, re.I):
             keys.append(item["component_key"])
     return keys
@@ -85,9 +86,23 @@ def _related_component_keys(text: str, candidates: list[dict]) -> list[str]:
 COMPONENTS_BY_KEY = {item["key"]: item for item in COMPONENTS}
 
 
-def build_analysis(sources: list[dict], project_name: str = "") -> dict[str, Any]:
+def build_analysis(sources: list[dict], project_name: str = "", catalog: str | dict | None = None) -> dict[str, Any]:
+    from .catalogs import load_catalogs
+
+    available_catalogs, catalog_warnings = load_catalogs()
+    selected_catalog = None
+    if isinstance(catalog, str):
+        selected_catalog = next((item for item in available_catalogs if item["id"] == catalog), None)
+    elif isinstance(catalog, dict):
+        catalog_id = catalog.get("id")
+        selected_catalog = next((item for item in available_catalogs if item["id"] == catalog_id), None)
+    warnings = list(catalog_warnings)
+    if catalog is not None and selected_catalog is None:
+        requested_id = catalog if isinstance(catalog, str) else (catalog.get("id") if isinstance(catalog, dict) else "")
+        warnings.append(f"Catalog {requested_id!r} was unavailable or invalid; built-in definitions were used.")
+    definitions = COMPONENTS + (selected_catalog["components"] if selected_catalog else [])
+    definitions_by_key = {item["key"]: item for item in definitions}
     usable = [source for source in sources if source.get("extracted_text", "").strip()]
-    warnings = []
     if not usable:
         warnings.append("No readable text was available. Original source files are preserved; manually add a text description or install pdftotext for PDFs.")
     combined_clauses: list[tuple[dict, int, str]] = []
@@ -149,7 +164,7 @@ def build_analysis(sources: list[dict], project_name: str = "") -> dict[str, Any
         })
 
     component_candidates = []
-    for definition in COMPONENTS:
+    for definition in definitions:
         matches = [clause for _, _, clause in combined_clauses if re.search(definition["patterns"], clause, re.I)]
         # Require mention in source text; do not invent whole layers by default.
         if not matches:
@@ -197,7 +212,7 @@ def build_analysis(sources: list[dict], project_name: str = "") -> dict[str, Any
     for requirement in requirements:
         if requirement["classification"] == "unknown":
             continue
-        requirement["related_component_keys"] = _related_component_keys(requirement["description"], component_candidates)
+        requirement["related_component_keys"] = _related_component_keys(requirement["description"], component_candidates, definitions_by_key)
         if not requirement["related_component_keys"] and component_candidates:
             requirement["related_component_keys"] = [component_candidates[0]["component_key"]]
     for component in component_candidates:
@@ -221,5 +236,6 @@ def build_analysis(sources: list[dict], project_name: str = "") -> dict[str, Any
         "questions": [item["description"] for item in requirements if item["classification"] == "unknown"],
         "warnings": list(dict.fromkeys(warnings)),
         "sources_truncated": any("used the first 350,000" in warning for warning in warnings),
-        "method": "deterministic heuristic analysis",
+        "method": f"deterministic heuristic analysis (catalog: {selected_catalog['id']})" if selected_catalog else "deterministic heuristic analysis",
+        "catalog": selected_catalog["id"] if selected_catalog else None,
     }

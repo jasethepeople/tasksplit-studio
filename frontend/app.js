@@ -224,7 +224,9 @@ function renderProject() {
   const counts = project.counts || {};
   const jobs = (project.jobs || []).filter(job => ["queued", "running"].includes(job.status));
   const nav = PROJECT_TABS.map(([key, text]) => `<button class="tab-button ${state.tab === key ? "active" : ""}" data-action="project-tab" data-tab="${key}">${esc(text)}${key === "sources" ? `<span class="tab-count">${counts.sources || 0}</span>` : key === "requirements" ? `<span class="tab-count">${counts.requirements || 0}</span>` : key === "components" ? `<span class="tab-count">${counts.components || 0}</span>` : key === "tasks" ? `<span class="tab-count">${counts.tasks || 0}</span>` : ""}</button>`).join("");
-  main.innerHTML = `<section class="project-hero"><div class="project-hero-content"><div><p class="eyebrow">PROJECT WORKSPACE · ${esc(project.id.slice(0, 8))}</p><h1>${esc(project.name)}</h1><p class="project-summary">${esc(project.summary || "Add a brief or sources to begin.")}</p><div class="hero-meta">${pill(project.status)} <span>Updated ${esc(relative(project.updated_at))}</span><span>${esc(label(project.analysis_state))} analysis</span></div></div><div class="project-hero-actions">${button("Edit", "edit-project", { className: "button button-quiet button-small" })}${button("Analyze locally", "analyze-local", { className: "button button-primary button-small", disabled: !counts.sources })}${button("More", "project-more", { className: "button button-quiet button-small" })}</div></div></section>
+  const lastAnalysis = (project.audit_events || []).find(event => event.action === "analysis.completed");
+  const catalogLabel = lastAnalysis ? `Catalog: ${lastAnalysis.payload?.catalog_name || lastAnalysis.payload?.catalog || "Generic built-in"}` : "";
+  main.innerHTML = `<section class="project-hero"><div class="project-hero-content"><div><p class="eyebrow">PROJECT WORKSPACE · ${esc(project.id.slice(0, 8))}</p><h1>${esc(project.name)}</h1><p class="project-summary">${esc(project.summary || "Add a brief or sources to begin.")}</p><div class="hero-meta">${pill(project.status)} <span>Updated ${esc(relative(project.updated_at))}</span><span>${esc(label(project.analysis_state))} analysis</span>${catalogLabel ? `<span>${esc(catalogLabel)}</span>` : ""}</div></div><div class="project-hero-actions">${button("Edit", "edit-project", { className: "button button-quiet button-small" })}${button("Analyze locally", "analyze-local", { className: "button button-primary button-small", disabled: !counts.sources })}${button("More", "project-more", { className: "button button-quiet button-small" })}</div></div></section>
     <div class="tabs" role="tablist">${nav}</div>
     ${jobs.map(job => `<div class="job-banner"><span class="spinner"></span><div><strong>${esc(job.message || "Working")}</strong><small>${esc(label(job.kind))} · ${job.progress}%</small></div>${button("Cancel", "cancel-job", { className: "button button-quiet button-small", attrs: `data-id="${esc(job.id)}"` })}</div>`).join("")}
     <section class="tab-panel">${renderProjectTab()}</section>`;
@@ -546,11 +548,22 @@ function renderSearch(results) {
   box.classList.remove("hidden");
 }
 
-async function startAnalysis(kind = "deterministic") {
+async function openLocalAnalysisPicker() {
+  try {
+    const { catalogs = [], warnings = [] } = await request("/api/catalogs");
+    const options = catalogs.map(item => `<option value="${esc(item.id || "")}">${esc(item.name)}</option>`).join("");
+    const warningNote = warnings.length ? `<p class="help">Some local catalogs were skipped: ${esc(warnings.join("; "))}</p>` : "";
+    showModal("Choose analysis catalog", `<form id="local-analysis-form" class="form-grid"><div class="field full"><label for="analysis-catalog">Component vocabulary</label><select id="analysis-catalog" name="catalog">${options}</select><small class="help">The built-in generic catalog is the default. Domain catalogs add matching components without replacing generic ones.</small></div>${warningNote}</form>`, [button("Cancel", "close-modal"), `<button class="button button-primary" type="submit" form="local-analysis-form">Analyze locally</button>`], "Analysis stays local; all generated requirements and components remain reviewable proposals.");
+  } catch (error) { toast(error.message, "error"); }
+}
+
+async function startAnalysis(kind = "deterministic", catalog = null) {
   const project = state.project;
   if (!project) return;
   try {
-    const result = await request(`/api/projects/${encodeURIComponent(project.id)}/analyze`, { method: "POST", body: { kind } });
+    const body = { kind };
+    if (kind === "deterministic" && catalog) body.catalog = catalog;
+    const result = await request(`/api/projects/${encodeURIComponent(project.id)}/analyze`, { method: "POST", body });
     state.tab = "overview";
     await refreshProject(project.id);
     toast("Analysis started. Generated items remain proposals for review.", "info");
@@ -634,6 +647,11 @@ async function handleForm(event) {
         const result = await request("/api/projects", { method: "POST", body: { name: values.name, brief: values.brief } });
         closeModal(); state.view = "project"; state.tab = "overview"; state.project = result.project;
         await refreshProject(result.project.id); toast("Project created; the brief is preserved as a source.", "info"); break;
+      }
+      case "local-analysis-form": {
+        closeModal();
+        await startAnalysis("deterministic", values.catalog || null);
+        break;
       }
       case "edit-project-form": {
         const result = await request(`/api/projects/${encodeURIComponent(state.project.id)}`, { method: "PATCH", body: { name: values.name, summary: values.summary, status: values.status } });
@@ -772,7 +790,7 @@ async function handleClick(event) {
         break;
       }
       case "confirm-source-export": await request(`/api/sources/${encodeURIComponent(id)}`, { method: "PATCH", body: { export_approved: true } }); closeModal(); await refreshProject(); toast("This source may now be selected for a project export.", "info"); break;
-      case "analyze-local": await startAnalysis("deterministic"); break;
+      case "analyze-local": await openLocalAnalysisPicker(); break;
       case "remote-analysis": openRemoteAnalysis(); break;
       case "review-proposal": { const { proposal } = await request(`/api/proposals/${encodeURIComponent(id)}`); openProposal(proposal); break; }
       case "accept-proposal": {

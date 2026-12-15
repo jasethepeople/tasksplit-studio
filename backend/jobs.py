@@ -85,7 +85,7 @@ def cancel_job(connection, job_id: str) -> dict:
     return dict(connection.execute("SELECT * FROM jobs WHERE id=?", (job_id,)).fetchone())
 
 
-def _save_analysis(project_id: str, analysis: dict[str, Any]) -> dict[str, Any]:
+def _save_analysis(project_id: str, analysis: dict[str, Any], catalog_name: str | None = None) -> dict[str, Any]:
     connection = db.connect()
     try:
         with db.transaction(connection):
@@ -159,9 +159,9 @@ def _save_analysis(project_id: str, analysis: dict[str, Any]) -> dict[str, Any]:
             for component_id in new_component_ids:
                 create_specification(connection, component_id)
             connection.execute("UPDATE projects SET summary=CASE WHEN summary='' THEN ? ELSE summary END,analysis_state='completed',updated_at=? WHERE id=?", (analysis["summary"], db.now(), project_id))
-            append_event(connection, project_id, "analysis.completed", "project", project_id, {"method": analysis["method"], "requirements_added": added_requirements, "components_added": added_components, "warnings": analysis["warnings"]}, sha256(db.dump(analysis)), "", "analysis-v1")
+            append_event(connection, project_id, "analysis.completed", "project", project_id, {"method": analysis["method"], "catalog": analysis.get("catalog"), "catalog_name": catalog_name or "Generic built-in", "requirements_added": added_requirements, "components_added": added_components, "warnings": analysis["warnings"]}, sha256(db.dump(analysis)), "", "analysis-v1")
             snapshot = snapshot_project(connection, project_id)
-            return {"requirements_added": added_requirements, "components_added": added_components, "component_ids": new_component_ids, "warnings": analysis["warnings"], "summary": analysis["summary"], "snapshot_version": snapshot["version"]}
+            return {"requirements_added": added_requirements, "components_added": added_components, "component_ids": new_component_ids, "warnings": analysis["warnings"], "summary": analysis["summary"], "catalog": analysis.get("catalog"), "catalog_name": catalog_name or "Generic built-in", "snapshot_version": snapshot["version"]}
     finally:
         connection.close()
 
@@ -196,12 +196,12 @@ def _run_job(job_id: str) -> None:
                 _job_update(job_id, "cancelled", message="Cancelled before analysis")
                 return
             _job_update(job_id, progress=25, message=f"Inspecting {len(sources)} source(s); original files remain local")
-            analysis = build_analysis(sources, project["name"] if project else "")
+            analysis = build_analysis(sources, project["name"] if project else "", params.get("catalog"))
             _job_update(job_id, progress=65, message="Saving proposed requirements and component specifications")
             if _cancel_requested(job_id):
                 _job_update(job_id, "cancelled", message="Cancelled before saving analysis")
                 return
-            result = _save_analysis(project_id, analysis)
+            result = _save_analysis(project_id, analysis, params.get("catalog_name"))
             _job_update(job_id, "completed", progress=100, message="Analysis complete; all generated items remain proposals for review", result={"kind": kind, **result})
             return
         if kind == "provider_analysis":

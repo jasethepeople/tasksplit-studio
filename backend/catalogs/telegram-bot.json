@@ -1,0 +1,49 @@
+{
+  "id": "telegram-bot",
+  "name": "Telegram bot",
+  "description": "Update routing, inline actions, access gates, publishing, approvals, and environment configuration.",
+  "components": [
+    {
+      "key": "bot-dispatcher",
+      "name": "Bot dispatcher and update router",
+      "category": "Bot runtime",
+      "purpose": "Receive Telegram updates and route commands and events to the appropriate bot behavior.",
+      "patterns": "\\b(bot dispatcher|update router|update routing|telegram updates?|command handling|polling|webhooks? intake|bot runtime)\\b"
+    },
+    {
+      "key": "callback-handler",
+      "name": "Inline callback handler",
+      "category": "Interaction",
+      "purpose": "Process callback queries from inline keyboards and acknowledge callback actions.",
+      "patterns": "\\b(inline callback handler|callback queries?|inline keyboards?|callback_data|answering callbacks?|callback actions?)\\b"
+    },
+    {
+      "key": "admin-gate",
+      "name": "Admin gate",
+      "category": "Access control",
+      "purpose": "Restrict administrative bot commands to the configured owner or allowlisted administrators.",
+      "patterns": "\\b(admin gate|admin[- ]only commands?|owner checks?|allowlist|allow[- ]listed administrators?|administrator access)\\b"
+    },
+    {
+      "key": "channel-publisher",
+      "name": "Channel publisher",
+      "category": "Publishing",
+      "purpose": "Publish approved messages to configured Telegram channels and broadcast destinations.",
+      "patterns": "\\b(channel publisher|posting to a channel|publish(?:ing)? to (?:a )?channel|broadcast|dispatch publishing|channel messages?)\\b"
+    },
+    {
+      "key": "approval-queue",
+      "name": "Approval queue",
+      "category": "Workflow",
+      "purpose": "Hold proposed messages until an authorized reviewer approves or rejects each draft.",
+      "patterns": "\\b(approval queue|draft[- ]to[- ]approve|approve/reject|pending[- ]approval|approval workflow|review queue|approval holding)\\b"
+    },
+    {
+      "key": "env-config",
+      "name": "Environment config loader",
+      "category": "Configuration",
+      "purpose": "Load bot settings from environment variables and optional local dotenv configuration.",
+      "patterns": "\\b(environment config loader|environment variables?|\\.env loading|dotenv|placeholder config|environment[- ]based settings)\\b"
+    }
+  ]
+}
